@@ -1,0 +1,31 @@
+# Окружение
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Сборка
+dist/
+build/
+*.egg-info/
+
+# Редакторы
+.vscode/
+.idea/
+*.swp
+
+# macOS
+.DS_Store
+
+# Логи
+*.log
+
+.claude/
+*_report.md
+*-report.md
+*-diagnostics.md
+
+stderr.txt
