@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 zont-mcp example: talk to the ZONT API directly from Python (no MCP client).
 
