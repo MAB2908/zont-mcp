@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Environment & secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Local runtime data (contains device passwords and personal telemetry)
+zont_config_backups/
+zont_archives/
+
+# Editors & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Agent local state
+.claude/
+CLAUDE.local.json
+
+# Logs & diagnostics
+*.log
+stderr.txt
+*.bak
+*.bak-*
