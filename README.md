@@ -126,6 +126,7 @@ Choose `zont-mcp` when you want to *talk* to your heating system; choose
 
 ## Badges
 
+[![PyPI](https://img.shields.io/pypi/v/zont-mcp)](https://pypi.org/project/zont-mcp/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tests](https://github.com/MAB2908/zont-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/MAB2908/zont-mcp/actions/workflows/tests.yml)
