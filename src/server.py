@@ -1,4 +1,4 @@
-"""
+r"""
 ZONT MCP Server
 ===============
 MCP server for controlling the ZONT heating system via AI assistants.
@@ -33,10 +33,10 @@ config from a virtualised path, NOT from %APPDATA%\Claude\:
 """
 
 import logging
-import sys
 import os
-
+import sys
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 # Load .env from project root (one level above src/)
@@ -46,8 +46,9 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 sys.path.insert(0, os.path.dirname(__file__))
 
 from mcp.server.fastmcp import FastMCP
-from zont_client import ZontClient, ZontAPIError
-from tools import devices, heating, control, history, analytics, config, commands
+
+from tools import analytics, commands, config, control, devices, heating, history
+from zont_client import ZontAPIError, ZontClient
 
 logging.basicConfig(
     level=logging.INFO,

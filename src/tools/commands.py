@@ -13,7 +13,8 @@ import time
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
-from zont_client import ZontClient, ZontAPIError
+
+from zont_client import ZontAPIError, ZontClient
 
 ARCHIVE_DIR = Path("zont_archives")
 

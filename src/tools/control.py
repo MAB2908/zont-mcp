@@ -4,8 +4,10 @@
 """
 
 import json
+
 from mcp.server.fastmcp import FastMCP
-from zont_client import ZontClient, ZontAPIError
+
+from zont_client import ZontAPIError, ZontClient
 
 
 def register(mcp: FastMCP, client: ZontClient) -> None:
@@ -71,7 +73,7 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             # Попытка разобрать значение
             try:
                 parsed_value = ast.literal_eval(value)
-            except Exception:
+            except (ValueError, SyntaxError, TypeError):
                 parsed_value = value
 
             result = client.set_io_port(

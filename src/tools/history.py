@@ -30,7 +30,8 @@ import time
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
-from zont_client import ZontClient, ZontAPIError
+
+from zont_client import ZontAPIError, ZontClient
 
 
 def _decode_timeseries(raw: list) -> list[tuple[int, Any]]:

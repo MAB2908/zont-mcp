@@ -19,9 +19,9 @@ Note on Windows MSIX installs of Claude Desktop:
     NOT from %APPDATA%\Claude\ — edit the file at the virtualised path.
 """
 
-import os
 import base64
 import logging
+import os
 from typing import Any
 
 import httpx
@@ -74,7 +74,6 @@ class ZontClient:
         self.timeout = timeout
         # Ограничение API ZONT: не более 1 запроса в секунду.
         import threading
-        import time as _time
 
         self._min_request_interval = 1.05
         self._last_request_time = 0.0

@@ -34,6 +34,16 @@ for local recovery only, never for sharing or committing.
 пароли устройства — только для локального восстановления, никогда для
 публикации.
 
+## Reporting a vulnerability / Сообщение об уязвимости
+
+Use GitHub **Private Vulnerability Reporting** (the "Security" tab →
+"Report a vulnerability"). Please do not open public issues for security
+problems. Expect a response within a few days.
+
+/ Используйте встроенный механизм GitHub **Private Vulnerability Reporting**
+(вкладка «Security» → «Report a vulnerability»). Не открывайте публичные задачи
+для проблем безопасности. Ответ — в течение нескольких дней.
+
 ## Network boundaries / Сетевые границы
 
 The server talks to exactly two endpoints and nothing else:

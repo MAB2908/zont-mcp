@@ -18,7 +18,8 @@ import time
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
-from zont_client import ZontClient, ZontAPIError
+
+from zont_client import ZontAPIError, ZontClient
 
 # Секретные поля: скрываются в get_config по умолчанию.
 SECRET_FIELDS = {"password", "pass", "usbpassword"}
@@ -340,8 +341,9 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
                         "веб-кабинете или укажите существующий curve_id из "
                         "get_config → pzas.")
             pts = sorted(points, key=lambda p: p[0], reverse=True)
-            new_x = [int(round(10 * float(p[0]) + 2730)) for p in pts]
-            new_y = [int(round(10 * float(p[1]) + 2730)) for p in pts]
+            # round() без второго аргумента уже возвращает int — кодировка g2dk
+            new_x = [round(10 * float(p[0]) + 2730) for p in pts]
+            new_y = [round(10 * float(p[1]) + 2730) for p in pts]
             before = {"x": curve.get("x"), "y": curve.get("y"),
                       "name": curve.get("name"), "pza": circuit.get("pza")}
             backup_path = _backup_config(device_id, cfg)

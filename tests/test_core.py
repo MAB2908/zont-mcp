@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from tools.config import SECRET_FIELDS, _redact
 from tools.history import _decode_timeseries, _thin_points
-from tools.config import _redact, SECRET_FIELDS
 
 
 class TestDecodeTimeseries(unittest.TestCase):

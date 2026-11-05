@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & support / Вопросы и помощь
+    url: https://github.com/MAB2908/zont-mcp/discussions
+    about: Ask how to set up or use the server — the Discussions tab / Вопросы по установке и использованию — вкладка «Обсуждения»
+  - name: Security vulnerabilities / Уязвимости безопасности
+    url: https://github.com/MAB2908/zont-mcp/security/advisories
+    about: Report privately, never in public issues / Сообщайте приватно, не через публичные задачи

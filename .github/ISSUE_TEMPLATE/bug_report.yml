@@ -1,0 +1,48 @@
+name: Bug report / Сообщение об ошибке
+description: Something does not work as documented / Что-то работает не так, как описано
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened / Что произошло
+      description: Also tell us what you expected to happen / А также что вы ожидали
+      placeholder: The tool X returned …
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Шаги воспроизведения
+      placeholder: |
+        1. Call …
+        2. With arguments …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output / logs (stderr) / Вывод и журналы (stderr)
+      description: Paste the tool response or the server's stderr — WITHOUT credentials / Вставьте ответ инструмента или stderr сервера — БЕЗ учётных данных
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: zont-mcp version / Версия zont-mcp
+      placeholder: "1.3.2"
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and OS / MCP-клиент и операционная система
+      placeholder: Claude Desktop, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Controller model / Модель контроллера
+      placeholder: BAXI Connect+
+    validations:
+      required: true

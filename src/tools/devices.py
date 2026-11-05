@@ -4,8 +4,10 @@
 """
 
 import json
+
 from mcp.server.fastmcp import FastMCP
-from zont_client import ZontClient, ZontAPIError
+
+from zont_client import ZontAPIError, ZontClient
 
 
 def _extract_boiler(device: dict) -> dict:

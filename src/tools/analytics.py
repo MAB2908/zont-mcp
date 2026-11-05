@@ -5,10 +5,12 @@
 
 import json
 import time
+
 from mcp.server.fastmcp import FastMCP
-from zont_client import ZontClient, ZontAPIError
-from tools.history import _decode_timeseries
+
 from tools.devices import _extract_boiler
+from tools.history import _decode_timeseries
+from zont_client import ZontAPIError, ZontClient
 
 
 def register(mcp: FastMCP, client: ZontClient) -> None:
@@ -151,8 +153,6 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             z3k_config = device.get("z3k_config", {})
             io = device.get("io", {})
             z3k_state = io.get("z3k-state", {})
-            mode_names = {m.get("id"): m.get("name")
-                          for m in z3k_config.get("heating_modes", [])}
 
             problems = []
             warnings = []

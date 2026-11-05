@@ -1,0 +1,27 @@
+name: Feature request / Предложение
+description: Suggest an idea or improvement / Предложите идею или улучшение
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem it solves / Какую задачу решает
+      description: What are you trying to achieve? / Что вы хотите достичь?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution / Предлагаемое решение
+      description: A new tool? A change to an existing one? / Новый инструмент? Изменение существующего?
+    validations:
+      required: true
+  - type: dropdown
+    id: safety
+    attributes:
+      label: Does it involve device control? / Затрагивает управление прибором?
+      options:
+        - "No — reading only / Нет — только чтение"
+        - "Yes — commands or config writes / Да — команды или запись настроек"
+    validations:
+      required: true
