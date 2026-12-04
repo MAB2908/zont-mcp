@@ -49,6 +49,26 @@ class ZontAPIError(Exception):
         self.response = response
 
 
+class UnsupportedDeviceError(ZontAPIError):
+    """Операция не применима к этому типу прибора (запрос не отправлялся)."""
+
+
+def is_legacy_thermostat(device: dict) -> bool:
+    """Термостат ZONT предыдущего поколения (H-1/H-1V/H-2 и т.п.), не z3k.
+
+    У таких приборов нет раздела z3k_config; настройки и состояние лежат
+    прямо в полях устройства (thermostat_*, ot_*, thermometers, io).
+    """
+    if device.get("z3k_config"):
+        return False
+    caps = device.get("capabilities") or []
+    return (
+        device.get("widget_type") == "zth"
+        or "has_thermostat" in caps
+        or "thermostat_ext_modes_config" in device
+    )
+
+
 class ZontClient:
     """
     Synchronous ZONT API client.
@@ -272,6 +292,25 @@ class ZontClient:
     # Heating control (z3k commands)
     # ------------------------------------------------------------------
 
+    def _require_z3k(self, device_id: int, operation: str) -> None:
+        """Не пускать z3k-команды/конфиг на термостаты предыдущего поколения.
+
+        Сервер ZONT отвечает ok на любые тела, поэтому ошибочная z3k-запись
+        на legacy-приборе не была бы видна. Неизвестное устройство не
+        блокируется — решение остаётся за API.
+        """
+        devices = self.get_devices(load_io=False).get("devices", [])
+        device = next((d for d in devices if d.get("id") == device_id), None)
+        if device is not None and is_legacy_thermostat(device):
+            model = device.get("visible_device_type") or (
+                device.get("device_type") or {}).get("name")
+            raise UnsupportedDeviceError(
+                f"{operation} не отправлен: устройство {device_id} ({model}) — "
+                "термостат предыдущего поколения без z3k. Команды и конфигурация "
+                "z3k к нему не применимы; доступны инструменты чтения, изменение "
+                "настроек — через веб-кабинет ZONT."
+            )
+
     def send_z3k_command(
         self,
         device_id: int,
@@ -325,6 +364,7 @@ class ZontClient:
         }
         if object_id is not None:
             body["object_id"] = object_id
+        self._require_z3k(device_id, f"send_z3k_command({command_name})")
         result = self._post("send_z3k_command", body)
         self._invalidate_devices_cache()
         return result
@@ -424,6 +464,7 @@ class ZontClient:
             device_id,
             sorted(k for k in config if k in safe_keys),
         )
+        self._require_z3k(device_id, "save_z3k_config")
         result = self._post_lk("save_z3k_config",
                                {"device_id": device_id, "config": config})
         self._invalidate_devices_cache()

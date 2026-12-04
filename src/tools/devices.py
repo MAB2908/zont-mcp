@@ -7,6 +7,14 @@ import json
 
 from mcp.server.fastmcp import FastMCP
 
+from tools.legacy import (
+    is_legacy_thermostat,
+    legacy_boiler,
+    legacy_modes,
+    legacy_sensors,
+    legacy_summary,
+    platform_of,
+)
 from zont_client import ZontAPIError, ZontClient
 
 
@@ -61,6 +69,8 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
                     "id": d.get("id"),
                     "name": d.get("name"),
                     "device_type": d.get("device_type", {}).get("name"),
+                    "model": d.get("visible_device_type"),
+                    "platform": platform_of(d),
                     "is_active": d.get("is_active"),
                     "serial": d.get("serial"),
                     "firmware_version": d.get("firmware_version"),
@@ -73,7 +83,7 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
                         ),
                         "radiosensors_count": len(cfg.get("radiosensors", [])),
                         "guard_zones_count": len(cfg.get("guard_zones", [])),
-                    },
+                    } if cfg else None,
                 })
             return json.dumps(result, ensure_ascii=False, indent=2)
         except ZontAPIError as e:
@@ -98,6 +108,8 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+            if is_legacy_thermostat(device):
+                return json.dumps(legacy_summary(device), ensure_ascii=False, indent=2)
 
             io = device.get("io", {})
             z3k_state = io.get("z3k-state", {})
@@ -181,6 +193,14 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+            if is_legacy_thermostat(device):
+                return json.dumps({
+                    "device_id": device_id,
+                    "platform": "legacy_thermostat",
+                    "note": "Термостат предыдущего поколения: один контур, режимы "
+                            "термостата вместо z3k-контуров. Команды z3k к нему не применимы.",
+                    "thermostat": legacy_modes(device),
+                }, ensure_ascii=False, indent=2)
 
             z3k_config = device.get("z3k_config", {})
             io = device.get("io", {})
@@ -265,6 +285,20 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+            if is_legacy_thermostat(device):
+                lb = legacy_boiler(device)
+                faults = []
+                if lb["fail"]:
+                    faults.append("fail")
+                if lb["power"] is False:
+                    faults.append("no_power")
+                return json.dumps({
+                    "device_id": device_id,
+                    "platform": "legacy_thermostat",
+                    "faults_active": faults,
+                    "has_faults": bool(faults),
+                    "boiler": lb,
+                }, ensure_ascii=False, indent=2)
 
             boiler = _extract_boiler(device)
             if not boiler:
@@ -305,6 +339,8 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+            if is_legacy_thermostat(device):
+                return json.dumps(legacy_sensors(device), ensure_ascii=False, indent=2)
 
             z3k_config = device.get("z3k_config", {})
             io = device.get("io", {})

@@ -87,6 +87,7 @@ code. Full installation and configuration guide: [docs/setup.md](docs/setup.md)
 - **Boiler OpenTherm telemetry** — flow temperature, setpoint, burner modulation, status flags
 - **Diagnostics with recommendations** — known failure signatures: lost bus connection, mode reset after reboot, low pressure, dead radio sensors
 - **Configuration writes at web-cabinet level** — circuits, modes, sensors, weather-compensation curve; every write is backed up and verified by re-reading
+- **Legacy thermostats (ZONT H-1 / H-1V, non-z3k)** — read-only support: OpenTherm telemetry, sensors, modes, history, diagnostics; z3k writes are blocked for them
 - **Works with any MCP client** — Claude Desktop, Claude Code, Cursor, VS Code, ZCode
 - **Safety by design** — dangerous firmware commands (restart, deletion, SMS/calls) deliberately excluded; device passwords masked in responses
 

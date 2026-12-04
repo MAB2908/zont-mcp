@@ -3,6 +3,30 @@
 All notable changes are documented in English and Russian.
 Все заметные изменения документируются на английском и русском языках.
 
+## [Unreleased]
+
+### Added / Добавлено
+
+- **Read support for previous-generation thermostats (ZONT H-1 / H-1V, non-z3k).**
+  Device, summary, diagnostics, boiler, sensor, circuit, history and energy tools
+  now read the legacy device fields and the `thermostat_work` / `temperature`
+  history types instead of returning empty z3k structures. `get_devices` reports
+  `platform`. Verified on a live H-1V with a Protherm boiler over OpenTherm.
+  / **Поддержка чтения для термостатов предыдущего поколения (ZONT H-1 / H-1V,
+  не z3k).** Инструменты состояния, сводки, диагностики, котла, датчиков,
+  контуров, истории и анализа теперь читают поля legacy-прибора и типы истории
+  `thermostat_work` / `temperature` вместо пустых z3k-структур. `get_devices`
+  показывает `platform`. Проверено на живом H-1V с котлом Protherm по OpenTherm.
+
+### Changed / Изменено
+
+- **z3k writes are refused for legacy thermostats** client-side
+  (`UnsupportedDeviceError`): the cloud answers "ok" to z3k bodies these devices
+  ignore, so a mode/config write would silently do nothing or the wrong thing.
+  / **Запись z3k для legacy-термостатов отклоняется** на стороне клиента
+  (`UnsupportedDeviceError`): облако отвечает «ok» на z3k-тела, которые такие
+  приборы игнорируют, и запись молча не срабатывала бы.
+
 ## [1.3.2] — 2026-11-05
 
 ### Fixed / Исправлено
