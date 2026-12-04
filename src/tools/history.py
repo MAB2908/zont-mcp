@@ -31,6 +31,7 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
+from tools.legacy import OT_LABELS, is_legacy_thermostat
 from zont_client import ZontAPIError, ZontClient
 
 
@@ -96,7 +97,7 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
     def get_temperature_history(
         device_id: int,
         hours: int = 24,
-        sensor_ids: list[int] | None = None,
+        sensor_ids: list[int | str] | None = None,
         max_points: int = 500,
     ) -> str:
         """
@@ -114,6 +115,8 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
         Данные раскодируются из формата Delta-time Array.
         Возвращает временные ряды: [{sensor_id, sensor_name, readings: [{ts, temp}]}];
         при прореживании добавляется поле thinned: true.
+        У термостатов предыдущего поколения (ZONT H-1/H-1V и др.) id датчика —
+        строковый uuid из get_sensors.
         """
         try:
             now = int(time.time())
@@ -127,6 +130,34 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+
+            if is_legacy_thermostat(device):
+                hist = client.load_data([{
+                    "device_id": device_id,
+                    "data_types": ["temperature"],
+                    "mintime": mintime,
+                    "maxtime": now,
+                }])
+                resp = next((r for r in hist.get("responses", [])
+                             if r.get("device_id") == device_id), {})
+                wanted = {str(i) for i in sensor_ids} if sensor_ids else None
+                result = []
+                for uuid, item in (resp.get("temperature") or {}).items():
+                    if wanted and uuid not in wanted:
+                        continue
+                    decoded = _decode_timeseries(item.get("temperature") or [])
+                    readings = _thin_points(decoded, max_points)
+                    result.append({
+                        "sensor_id": uuid,
+                        "sensor_name": item.get("name"),
+                        "readings_count": len(decoded),
+                        "thinned": len(readings) < len(decoded),
+                        "readings": [{"ts": ts, "temp": round(val, 2)}
+                                     for ts, val in readings if val is not None],
+                    })
+                if not result:
+                    return "Датчики не найдены."
+                return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
             sensors = device.get("z3k_config", {}).get("wired_temperature_sensors", [])
             therm_map = {t["id"]: t["name"] for t in sensors}
@@ -359,6 +390,9 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             s    — статус горелки (список флагов: ch=отопление, dhw=ГВС, flame=горелка)
 
         Данные доступны только если адаптер цифровой шины подключён к котлу.
+        У термостатов предыдущего поколения (ZONT H-1/H-1V и др.) данные берутся
+        из истории thermostat_work: ряды OpenTherm (bt, cs, rml, wp, rwt, s),
+        а также boiler_work_time, target_temp, power, fail.
         """
         try:
             now = int(time.time())
@@ -370,6 +404,54 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+
+            if is_legacy_thermostat(device):
+                hist = client.load_data([{
+                    "device_id": device_id,
+                    "data_types": ["thermostat_work"],
+                    "mintime": mintime,
+                    "maxtime": now,
+                }])
+                resp = next((r for r in hist.get("responses", [])
+                             if r.get("device_id") == device_id), {})
+                tw = resp.get("thermostat_work") or {}
+                extra_labels = {
+                    "boiler_work_time": "время работы котла (0–60, похоже на мин/час)",
+                    "target_temp": "целевая температура (°C)",
+                    "power": "питание котла",
+                    "fail": "авария котла",
+                    "thermostat_mode": "режим термостата (код)",
+                    "dhw_t": "уставка ГВС (°C)",
+                    "gate": "шлюз OpenTherm",
+                }
+                flat = {**{k: v for k, v in tw.items() if isinstance(v, list)},
+                        **{k: v for k, v in (tw.get("ot") or {}).items()
+                           if isinstance(v, list)}}
+                series = {}
+                for key, raw in flat.items():
+                    decoded = _decode_timeseries(raw)
+                    if not decoded:
+                        continue
+                    thinned = _thin_points(decoded, max_points)
+                    series[key] = {
+                        "label": OT_LABELS.get(key) or extra_labels.get(key, key),
+                        "count": len(decoded),
+                        "thinned": len(thinned) < len(decoded),
+                        "readings": [
+                            {"ts": ts,
+                             "value": round(v, 2) if isinstance(v, float) else v}
+                            for ts, v in thinned
+                        ],
+                    }
+                result = {
+                    "device_id": device_id,
+                    "platform": "legacy_thermostat",
+                    "period_hours": hours,
+                    "series": series,
+                }
+                if not series:
+                    result["note"] = f"Данных thermostat_work не найдено за {hours} часов."
+                return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
             adapters = device.get("z3k_config", {}).get("boiler_adapters", [])
             if not adapters:

@@ -10,6 +10,12 @@ from mcp.server.fastmcp import FastMCP
 
 from tools.devices import _extract_boiler
 from tools.history import _decode_timeseries
+from tools.legacy import (
+    is_legacy_thermostat,
+    legacy_diagnose,
+    legacy_history_analysis,
+    legacy_summary,
+)
 from zont_client import ZontAPIError, ZontClient
 
 
@@ -33,6 +39,8 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+            if is_legacy_thermostat(device):
+                return json.dumps(legacy_summary(device), ensure_ascii=False, indent=2)
 
             z3k_config = device.get("z3k_config", {})
             io = device.get("io", {})
@@ -156,6 +164,19 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
 
             problems = []
             warnings = []
+            if is_legacy_thermostat(device):
+                problems, warnings = legacy_diagnose(device)
+                return json.dumps({
+                    "device_id": device_id,
+                    "device_name": device.get("name"),
+                    "platform": "legacy_thermostat",
+                    "diagnosis_time": int(time.time()),
+                    "problems_count": len(problems),
+                    "warnings_count": len(warnings),
+                    "problems": problems,
+                    "warnings": warnings,
+                    "status": "critical" if problems else "warning" if warnings else "ok",
+                }, ensure_ascii=False, indent=2)
 
             # Связь
             if not device.get("is_active"):
@@ -331,6 +352,30 @@ def register(mcp: FastMCP, client: ZontClient) -> None:
             device = next((d for d in devices if d.get("id") == device_id), None)
             if not device:
                 return f"Устройство {device_id} не найдено."
+
+            if is_legacy_thermostat(device):
+                hist = client.load_data([{
+                    "device_id": device_id,
+                    "data_types": ["thermostat_work", "temperature"],
+                    "mintime": mintime,
+                    "maxtime": now,
+                }])
+                resp = next((r for r in hist.get("responses", [])
+                             if r.get("device_id") == device_id), {})
+                return json.dumps({
+                    "device_id": device_id,
+                    "platform": "legacy_thermostat",
+                    "period_hours": hours,
+                    "notes": {
+                        "heating_share": "доля времени с флагом нагрева fl",
+                        "ch_share": "доля времени с запросом на отопление ch",
+                        "work_time": "boiler_work_time из истории термостата "
+                                     "(по наблюдениям 0–60, похоже на минуты работы за час)",
+                    },
+                    **legacy_history_analysis(resp.get("thermostat_work") or {},
+                                              resp.get("temperature") or {},
+                                              mintime, now),
+                }, ensure_ascii=False, indent=2)
 
             sensors = device.get("z3k_config", {}).get("wired_temperature_sensors", [])
             therm_map = {t["id"]: t["name"] for t in sensors}

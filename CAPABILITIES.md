@@ -140,9 +140,33 @@ format: `{"device_id", "command_name", "object_id", "command_args",
 5. The server accepts any `command_name` and any `update_device` body with an "ok"
    response — therefore every tool builds its verification on re-reading state.
 
+## Legacy thermostats (ZONT H-1 / H-1V and similar, non-z3k)
+
+Previous-generation thermostats (`device_type` T100, `widget_type: "zth"`) have no
+`z3k_config`: settings and state live directly in device fields. `get_devices`
+reports each device's `platform` (`z3k` / `legacy_thermostat`).
+
+- **Read support** — `get_device_state`, `get_system_summary`, `diagnose_heating`,
+  `get_boiler_errors`, `get_sensors`, `get_heating_circuits`, `get_boiler_history`,
+  `get_temperature_history`, `get_energy_analysis` read the legacy fields:
+  OpenTherm telemetry from `io["last-boiler-state"].ot` (flow, setpoint,
+  modulation, pressure, status flags), `thermometers` + `rf_status`, thermostat
+  modes, hysteresis, boiler delays. History uses the `thermostat_work` and
+  `temperature` data types (`z3k_*` types return nothing for these devices).
+- **Diagnostics** — boiler fail/power flags, stale boiler state, low/high pressure,
+  dead sensors (with days since the last radio packet), control-sensor deviation,
+  and "boiler runs continuously but the room stays below target".
+- **Writes are blocked** — `send_z3k_command` and `save_z3k_config` refuse
+  legacy devices client-side (`UnsupportedDeviceError`, nothing is sent), because
+  the server would answer "ok" to a z3k body the device ignores. Change legacy
+  thermostat settings in the web cabinet.
+
 ## Verified against
 
 Live verification on a BAXI Connect+ controller: command delivery and
 execution, configuration writes with re-read confirmation, weather-curve writes,
 temporary mode with auto-revert, archive generation/download, history decoding on
 real wire data (2026-10-25 … 2026-11-05).
+
+Legacy-thermostat read support verified on a live ZONT H-1V (firmware 158/154)
+with a Protherm boiler over OpenTherm (2026-12-04).
